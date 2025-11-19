@@ -3,8 +3,11 @@ import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Za
 import { FileUploader } from './components/FileUploader';
 import { generateEditedImage } from './services/gemini';
 
-const DEFAULT_PROMPT = "add the second image on the first, keeping the color and background of the second image";
-const TEMPLATE_URL = "https://f005.backblazeb2.com/file/printeregg/Screenshot+2025-11-17+at+10.01.39%E2%80%AFPM.png";
+const DEFAULT_PROMPT = "Place the second image on top of the first image. The second image must be completely opaque and cover the underlying area of the first image. It is crucial that the second image retains its own original colors and background exactly, without being affected, tinted, or blended by the color of the first image.";
+const VARIANT_PROMPT = "Realistically apply the second image (the design) onto the main object or surface in the first image (the stock photo). The design must conform to the object's perspective, geometry, and lighting to appear as if it is physically printed on the item. Create a high-quality, photorealistic product mockup.";
+
+const TEMPLATE_1_URL = "https://f005.backblazeb2.com/file/printeregg/Screenshot+2025-11-17+at+10.01.39%E2%80%AFPM.png";
+const TEMPLATE_2_URL = "https://f005.backblazeb2.com/file/printeregg/unnamed.png";
 
 // Meteors Component for Background
 const Meteors = () => {
@@ -146,52 +149,157 @@ const AnalysisHUD = ({ active }: { active: boolean }) => {
     )
 }
 
+// Reusable Tilt Card Component for Result Grid
+const TiltCard = ({ imageSrc, title, index }: { imageSrc: string, title: string, index: number }) => {
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const handleCardMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    
+    // Calculate rotation values (max 15 degrees)
+    const rotateX = ((y - centerY) / centerY) * -15;
+    const rotateY = ((x - centerX) / centerX) * 15;
+    
+    setTilt({ x: rotateX, y: rotateY });
+  };
+
+  const handleCardMouseLeave = () => {
+    setTilt({ x: 0, y: 0 });
+  };
+
+  const handleDownload = () => {
+    const link = document.createElement('a');
+    link.href = imageSrc;
+    link.download = `nano-variant-${index + 1}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-6 perspective-1000 group/card">
+        <div 
+          ref={cardRef}
+          onMouseMove={handleCardMouseMove}
+          onMouseLeave={handleCardMouseLeave}
+          className="relative w-full cursor-crosshair preserve-3d transition-transform duration-200 ease-out will-change-transform"
+          style={{ 
+              transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+          }}
+        >
+          {/* Ambient Glow Behind */}
+          <div 
+              className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-[2rem] blur-3xl opacity-20 transition-opacity duration-500 group-hover/card:opacity-40 translate-z-[-20px]"
+          ></div>
+          
+          {/* The Card */}
+          <div className="relative rounded-[2rem] overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900 aspect-[4/3] sm:aspect-video w-full">
+              {/* Glossy Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
+              
+              <img src={imageSrc} alt={title} className="w-full h-full object-cover animate-zoom-in relative z-10" />
+              
+              {/* Holographic Foil Layer */}
+              <div 
+                  className="absolute inset-0 pointer-events-none z-30 mix-blend-color-dodge opacity-30 transition-opacity duration-300"
+                  style={{
+                      background: `linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.3) ${40 + tilt.y}%, rgba(165, 180, 252, 0.4) ${50 + tilt.y}%, transparent 80%)`,
+                      transform: 'scale(1.2)'
+                  }}
+              ></div>
+
+              {/* Specular Highlight */}
+              <div 
+                  className="absolute inset-0 pointer-events-none z-30 mix-blend-overlay opacity-0 group-hover/card:opacity-60 transition-opacity duration-300"
+                  style={{
+                      background: `radial-gradient(circle at ${50 - tilt.y * 2}% ${50 - tilt.x * 2}%, rgba(255,255,255,0.8) 0%, transparent 50%)`
+                  }}
+              ></div>
+          </div>
+      </div>
+      
+      <div className="flex flex-col items-center gap-3 w-full">
+        <h3 className="text-xl font-display font-bold text-white tracking-wide">{title}</h3>
+        <button
+            onClick={handleDownload}
+            className="w-full py-3 px-4 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-xl text-slate-300 hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn active:scale-[0.98]"
+        >
+            <Download className="w-4 h-4 group-hover/btn:-translate-y-1 transition-transform" />
+            Download Asset
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [step, setStep] = useState<number>(1); // 1: Upload, 2: Generate, 3: Result
-  const [baseImage, setBaseImage] = useState<string | null>(null);
+  const [baseTemplates, setBaseTemplates] = useState<{ t1: string | null, t2: string | null }>({ t1: null, t2: null });
   const [overlayImage, setOverlayImage] = useState<string | null>(null);
-  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [generatedVariants, setGeneratedVariants] = useState<{ v1: string | null, v2: string | null }>({ v1: null, v2: null });
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
   const [showFlash, setShowFlash] = useState(false);
   
-  // Tilt State
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const cardRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const loadTemplate = async () => {
+    const loadTemplates = async () => {
       try {
         setIsTemplateLoading(true);
-        const response = await fetch(TEMPLATE_URL);
-        if (!response.ok) throw new Error("Failed to load template image");
-        const blob = await response.blob();
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setBaseImage(reader.result as string);
-          setIsTemplateLoading(false);
-        };
-        reader.readAsDataURL(blob);
+        const [res1, res2] = await Promise.all([
+            fetch(TEMPLATE_1_URL),
+            fetch(TEMPLATE_2_URL)
+        ]);
+
+        if (!res1.ok || !res2.ok) throw new Error("Failed to load template images");
+        
+        const blob1 = await res1.blob();
+        const blob2 = await res2.blob();
+        
+        const reader1 = new FileReader();
+        const reader2 = new FileReader();
+
+        const p1 = new Promise<string>((resolve) => {
+            reader1.onloadend = () => resolve(reader1.result as string);
+            reader1.readAsDataURL(blob1);
+        });
+
+        const p2 = new Promise<string>((resolve) => {
+            reader2.onloadend = () => resolve(reader2.result as string);
+            reader2.readAsDataURL(blob2);
+        });
+
+        const [base1, base2] = await Promise.all([p1, p2]);
+        setBaseTemplates({ t1: base1, t2: base2 });
+        setIsTemplateLoading(false);
+
       } catch (err) {
         console.error(err);
-        setError("Failed to load the template image. Please refresh the page.");
+        setError("Failed to load the template images. Please refresh the page.");
         setIsTemplateLoading(false);
       }
     };
 
-    loadTemplate();
+    loadTemplates();
   }, []);
 
   useEffect(() => {
     if (isGenerating) {
       const phrases = [
         "ANALYZING GEOMETRY",
-        "FUSING NANO-LAYERS",
-        "CALIBRATING PHOTONS",
-        "RENDERING COMPOSITE",
-        "POLISHING PIXELS"
+        "INITIATING DUAL FABRICATION",
+        "CALIBRATING VARIANT ALPHA",
+        "SYNTHESIZING VARIANT BETA",
+        "FINALIZING COMPOSITES"
       ];
       
       let i = 0;
@@ -212,18 +320,23 @@ export default function App() {
   };
 
   const handleGenerate = async () => {
-    if (!baseImage) {
-      setError("Base template is not loaded. Please refresh the page.");
+    if (!baseTemplates.t1 || !baseTemplates.t2) {
+      setError("Base templates are not loaded. Please refresh the page.");
       return;
     }
     
     setIsGenerating(true);
     setError(null);
-    setGeneratedImage(null);
+    setGeneratedVariants({ v1: null, v2: null });
 
     try {
-      const result = await generateEditedImage(baseImage, overlayImage, DEFAULT_PROMPT);
-      setGeneratedImage(result);
+      // Run both generations in parallel with distinct prompts
+      const [result1, result2] = await Promise.all([
+        generateEditedImage(baseTemplates.t1, overlayImage, DEFAULT_PROMPT),
+        generateEditedImage(baseTemplates.t2, overlayImage, VARIANT_PROMPT)
+      ]);
+
+      setGeneratedVariants({ v1: result1, v2: result2 });
       
       // Trigger Flash Sequence
       setShowFlash(true);
@@ -234,56 +347,23 @@ export default function App() {
 
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to generate image. Please try again.");
+      setError(err.message || "Failed to generate images. Please try again.");
     } finally {
       setIsGenerating(false);
-    }
-  };
-
-  const handleDownload = () => {
-    if (generatedImage) {
-      const link = document.createElement('a');
-      link.href = generatedImage;
-      link.download = `nano-card-${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
     }
   };
 
   const handleReset = () => {
     setStep(1);
     setOverlayImage(null);
-    setGeneratedImage(null);
+    setGeneratedVariants({ v1: null, v2: null });
     setError(null);
-    setTilt({ x: 0, y: 0 });
-  };
-
-  const handleCardMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    // Calculate rotation values (max 20 degrees for more drama)
-    const rotateX = ((y - centerY) / centerY) * -20;
-    const rotateY = ((x - centerX) / centerX) * 20;
-    
-    setTilt({ x: rotateX, y: rotateY });
-  };
-
-  const handleCardMouseLeave = () => {
-    setTilt({ x: 0, y: 0 });
   };
 
   const steps = [
     { num: 1, label: "Upload Asset" },
     { num: 2, label: "Processing" },
-    { num: 3, label: "Final Output" }
+    { num: 3, label: "Dual Output" }
   ];
 
   return (
@@ -331,10 +411,10 @@ export default function App() {
       </header>
 
       <main className="flex-grow flex flex-col items-center justify-start py-8 sm:py-12 px-4 sm:px-6 relative z-10">
-        <div className="w-full max-w-3xl mx-auto">
+        <div className="w-full max-w-5xl mx-auto">
           
           {/* Progress Stepper */}
-          <div className="mb-16 relative">
+          <div className="mb-16 relative max-w-3xl mx-auto">
              {/* Connecting Lines */}
              <div className="absolute left-12 right-12 top-1/2 -translate-y-1/2 h-[1px] bg-slate-800/60 -z-10"></div>
              <div 
@@ -376,7 +456,7 @@ export default function App() {
 
           {/* Error Banner */}
           {error && (
-            <div className="mb-8 p-4 bg-red-500/5 border border-red-500/20 backdrop-blur-xl rounded-2xl flex items-start gap-4 animate-in slide-in-from-top-2 duration-300 ring-1 ring-red-500/10 shadow-[0_0_30px_rgba(239,68,68,0.1)]">
+            <div className="mb-8 p-4 bg-red-500/5 border border-red-500/20 backdrop-blur-xl rounded-2xl flex items-start gap-4 animate-in slide-in-from-top-2 duration-300 ring-1 ring-red-500/10 shadow-[0_0_30px_rgba(239,68,68,0.1)] max-w-3xl mx-auto">
               <div className="p-2 bg-red-500/10 rounded-lg shrink-0 border border-red-500/20">
                 <AlertCircle className="w-5 h-5 text-red-400" />
               </div>
@@ -389,7 +469,7 @@ export default function App() {
 
           {/* Step 1: Upload */}
           {step === 1 && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out max-w-3xl mx-auto">
               <div className="text-center mb-12">
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/5 border border-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-widest mb-6 shadow-[0_0_20px_rgba(99,102,241,0.1)] hover:bg-indigo-500/10 transition-colors">
                   <Sparkles className="w-3 h-3 animate-pulse" />
@@ -439,7 +519,7 @@ export default function App() {
 
           {/* Step 2: Preview & Generate */}
           {step === 2 && (
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out max-w-3xl mx-auto">
               <div className="text-center mb-10">
                 <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 tracking-tight font-display">
                   {isGenerating ? (
@@ -450,8 +530,8 @@ export default function App() {
                 </h2>
                 <p className="text-slate-400 text-base leading-relaxed max-w-lg mx-auto">
                   {isGenerating 
-                    ? "The neural network is calculating light, shadow, and geometry." 
-                    : "Confirm your asset alignment before initiating the generation sequence."}
+                    ? "The neural network is calculating light, shadow, and geometry for dual variants." 
+                    : "Confirm your asset alignment before initiating the dual generation sequence."}
                 </p>
               </div>
 
@@ -551,12 +631,12 @@ export default function App() {
                         {isTemplateLoading ? (
                           <>
                             <RefreshCw className="w-5 h-5 animate-spin" />
-                            <span>Initializing Engine...</span>
+                            <span>Initializing Engines...</span>
                           </>
                         ) : (
                           <>
                             <Wand2 className="w-5 h-5" />
-                            <span>Generate Magic</span>
+                            <span>Generate Variants</span>
                           </>
                         )}
                       </div>
@@ -567,63 +647,31 @@ export default function App() {
             </div>
           )}
 
-          {/* Step 3: Result (3D Tilt Card) */}
-          {step === 3 && generatedImage && (
+          {/* Step 3: Results (Grid of Variants) */}
+          {step === 3 && (generatedVariants.v1 || generatedVariants.v2) && (
             <div className="animate-in fade-in slide-in-from-bottom-8 duration-1000 w-full">
                <div className="text-center mb-12">
                 <h2 className="text-4xl sm:text-6xl font-bold text-white mb-4 tracking-tight font-display">
                   Fabrication <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">Complete</span>
                 </h2>
-                <p className="text-slate-400 text-lg">Your unique Nano Card has been forged from the void.</p>
+                <p className="text-slate-400 text-lg">Your dual Nano Card variants have been forged from the void.</p>
               </div>
 
-              {/* 3D Tilt Container */}
-              <div className="perspective-1000 w-full max-w-xl mx-auto mb-16 relative flex justify-center z-20">
-                 <div 
-                    ref={cardRef}
-                    onMouseMove={handleCardMouseMove}
-                    onMouseLeave={handleCardMouseLeave}
-                    className="relative w-full group cursor-crosshair preserve-3d transition-transform duration-200 ease-out will-change-transform"
-                    style={{ 
-                        transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-                    }}
-                 >
-                    {/* Nano Particles floating up */}
-                    <NanoParticles />
-
-                    {/* Ambient Glow Behind */}
-                    <div 
-                        className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-[2rem] blur-3xl opacity-30 transition-opacity duration-500 group-hover:opacity-50 translate-z-[-20px]"
-                    ></div>
-                    
-                    {/* The Card */}
-                    <div className="relative rounded-[2rem] overflow-hidden shadow-2xl shadow-black/80 border border-white/10 bg-slate-900">
-                        {/* Glossy Overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
-                        
-                        <img src={generatedImage} alt="Final Result" className="w-full h-auto animate-zoom-in relative z-10" />
-                        
-                        {/* Holographic Foil Layer - Moves opposite to tilt */}
-                        <div 
-                            className="absolute inset-0 pointer-events-none z-30 mix-blend-color-dodge opacity-40 transition-opacity duration-300"
-                            style={{
-                                background: `linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.3) ${40 + tilt.y}%, rgba(165, 180, 252, 0.4) ${50 + tilt.y}%, transparent 80%)`,
-                                transform: 'scale(1.2)'
-                            }}
-                        ></div>
-
-                        {/* Specular Highlight */}
-                        <div 
-                            className="absolute inset-0 pointer-events-none z-30 mix-blend-overlay opacity-0 group-hover:opacity-60 transition-opacity duration-300"
-                            style={{
-                                background: `radial-gradient(circle at ${50 - tilt.y * 2}% ${50 - tilt.x * 2}%, rgba(255,255,255,0.8) 0%, transparent 50%)`
-                            }}
-                        ></div>
-                    </div>
-                 </div>
+              {/* Results Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 mb-16">
+                  {generatedVariants.v1 && (
+                      <div className="animate-in slide-in-from-left-4 duration-700 delay-100">
+                         <TiltCard imageSrc={generatedVariants.v1} title="Variant Alpha" index={0} />
+                      </div>
+                  )}
+                  {generatedVariants.v2 && (
+                      <div className="animate-in slide-in-from-right-4 duration-700 delay-200">
+                          <TiltCard imageSrc={generatedVariants.v2} title="Variant Beta" index={1} />
+                      </div>
+                  )}
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-lg mx-auto">
+              <div className="flex justify-center max-w-lg mx-auto">
                 <button
                   onClick={handleReset}
                   className="flex-1 py-4 px-6 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-medium hover:bg-white/10 hover:text-white hover:border-white/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 backdrop-blur-sm font-display tracking-wide"
@@ -631,15 +679,12 @@ export default function App() {
                   <RefreshCw className="w-5 h-5" />
                   Start New Design
                 </button>
-                <button
-                  onClick={handleDownload}
-                  className="flex-1 py-4 px-6 bg-white text-slate-950 rounded-xl font-bold shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:shadow-[0_0_40px_rgba(255,255,255,0.4)] hover:scale-[1.02] transition-all active:scale-[0.98] flex items-center justify-center gap-2 relative overflow-hidden group font-display tracking-wide"
-                >
-                  <div className="absolute inset-0 -translate-x-full group-hover:animate-shimmer bg-gradient-to-r from-transparent via-slate-200/80 to-transparent z-10"></div>
-                  <Download className="w-5 h-5 relative z-20" />
-                  <span className="relative z-20">Download Asset</span>
-                </button>
               </div>
+              
+              <div className="mt-8 relative h-px w-full max-w-sm mx-auto bg-gradient-to-r from-transparent via-slate-800 to-transparent"></div>
+              
+              {/* Nano Particles floating up global */}
+              <NanoParticles />
             </div>
           )}
 
