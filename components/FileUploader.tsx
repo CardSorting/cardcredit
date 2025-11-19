@@ -64,24 +64,22 @@ export const FileUploader: React.FC<FileUploaderProps> = ({ onFileSelect, label,
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={`
-        relative group cursor-pointer border-2 border-dashed rounded-2xl p-8 sm:p-12 transition-all duration-500 ease-out
-        flex flex-col items-center justify-center text-center min-h-[320px]
-        active:scale-[0.99] overflow-hidden
+        relative group cursor-pointer border-2 border-dashed rounded-3xl p-8 sm:p-16 transition-all duration-500 ease-out
+        flex flex-col items-center justify-center text-center min-h-[340px]
+        active:scale-[0.99] overflow-hidden backdrop-blur-md
         ${errorMessage
-          ? 'border-red-500/50 bg-red-500/5 ring-4 ring-red-500/10'
+          ? 'border-red-500/40 bg-red-500/5 ring-4 ring-red-500/10'
           : active 
-            ? 'border-indigo-500/50 bg-indigo-500/5 ring-4 ring-indigo-500/10' 
+            ? 'border-indigo-500/60 bg-indigo-500/10 ring-4 ring-indigo-500/20 scale-[1.01]' 
             : isDragging 
-              ? 'border-indigo-400 bg-slate-800/80 scale-[1.02] shadow-2xl shadow-indigo-500/20' 
-              : 'border-slate-700 hover:border-indigo-500/50 hover:bg-slate-800/30'
+              ? 'border-indigo-400 bg-indigo-500/10 scale-[1.02] shadow-2xl shadow-indigo-500/20 ring-4 ring-indigo-500/20' 
+              : 'border-slate-800 bg-slate-900/50 hover:border-indigo-500/40 hover:bg-slate-900/80 hover:shadow-2xl hover:shadow-black/40'
         }
       `}
     >
-      {/* Background Scanline Effect on Hover */}
-      {!errorMessage && !isDragging && (
-        <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/0 via-indigo-500/5 to-indigo-500/0 translate-y-[-100%] group-hover:translate-y-[100%] transition-transform duration-1000 pointer-events-none"></div>
-      )}
-
+      {/* Animated Grid Background on Hover/Drag */}
+      <div className={`absolute inset-0 bg-grid-white bg-[size:30px_30px] opacity-0 transition-opacity duration-700 pointer-events-none ${isDragging || !errorMessage ? 'group-hover:opacity-10' : ''}`}></div>
+      
       <input
         type="file"
         ref={inputRef}
@@ -91,32 +89,37 @@ export const FileUploader: React.FC<FileUploaderProps> = ({ onFileSelect, label,
       />
       
       <div className={`
-        p-6 rounded-2xl mb-6 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 shadow-xl
+        relative w-20 h-20 rounded-2xl mb-8 flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:-rotate-3 shadow-lg
         ${errorMessage
            ? 'bg-red-500/20 text-red-400 shadow-red-500/10'
-           : active 
-             ? 'bg-indigo-500/20 text-indigo-400 shadow-indigo-500/10' 
+           : active || isDragging
+             ? 'bg-indigo-500 text-white shadow-indigo-500/40' 
              : 'bg-slate-800 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white group-hover:shadow-indigo-500/30'}
       `}>
-        {errorMessage ? <AlertCircle className="w-12 h-12" /> : active ? <ImageIcon className="w-12 h-12" /> : <Upload className="w-12 h-12" />}
+        {errorMessage ? <AlertCircle className="w-10 h-10" /> : active ? <ImageIcon className="w-10 h-10" /> : <Upload className="w-10 h-10" />}
+        
+        {/* Pulse Ring */}
+        {!errorMessage && (
+            <div className="absolute inset-0 rounded-2xl bg-indigo-500 opacity-0 group-hover:animate-ping pointer-events-none"></div>
+        )}
       </div>
       
-      <div className="space-y-3 relative z-10">
-        <p className={`font-bold text-xl sm:text-2xl transition-colors ${errorMessage ? 'text-red-300' : active ? 'text-indigo-300' : 'text-slate-200 group-hover:text-white'}`}>
-          {errorMessage || (active ? 'Change Image' : label)}
+      <div className="space-y-3 relative z-10 max-w-sm">
+        <p className={`font-display font-bold text-2xl sm:text-3xl transition-colors tracking-tight ${errorMessage ? 'text-red-300' : active ? 'text-indigo-300' : 'text-slate-200 group-hover:text-white'}`}>
+          {errorMessage || (active ? 'Asset Selected' : label)}
         </p>
         
         {!errorMessage && subLabel && (
-          <p className="text-sm font-medium text-slate-500 group-hover:text-indigo-200/70 transition-colors">
+          <p className="text-base font-medium text-slate-500 group-hover:text-indigo-200/80 transition-colors">
             {subLabel}
           </p>
         )}
       </div>
 
-      <div className={`mt-8 px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase border transition-all duration-300 ${
+      <div className={`mt-10 px-5 py-2.5 rounded-full text-xs font-bold tracking-wide uppercase border transition-all duration-300 font-display ${
         errorMessage 
          ? 'hidden'
-         : 'border-slate-800 bg-slate-900/50 text-slate-500 group-hover:border-indigo-500/30 group-hover:bg-indigo-500/10 group-hover:text-indigo-300'
+         : 'border-slate-800 bg-slate-900/80 text-slate-500 group-hover:border-indigo-500/30 group-hover:bg-indigo-500/10 group-hover:text-indigo-300'
       }`}>
         Max file size 10MB
       </div>
