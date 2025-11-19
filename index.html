@@ -40,6 +40,9 @@
               'tilt': 'tilt 10s infinite linear',
               'meteor': 'meteor 5s linear infinite',
               'text-shimmer': 'text-shimmer 2.5s ease-out infinite alternate',
+              'flash': 'flash 1s ease-out forwards',
+              'glitch': 'glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite',
+              'rise': 'rise 4s infinite ease-in',
             },
             keyframes: {
               'zoom-in': {
@@ -69,6 +72,23 @@
               'text-shimmer': {
                 '0%': { backgroundPosition: '0% 50%' },
                 '100%': { backgroundPosition: '100% 50%' },
+              },
+              'flash': {
+                '0%': { opacity: '1' },
+                '100%': { opacity: '0', visibility: 'hidden' },
+              },
+              'glitch': {
+                '0%': { transform: 'translate(0)' },
+                '20%': { transform: 'translate(-2px, 2px)' },
+                '40%': { transform: 'translate(-2px, -2px)' },
+                '60%': { transform: 'translate(2px, 2px)' },
+                '80%': { transform: 'translate(2px, -2px)' },
+                '100%': { transform: 'translate(0)' },
+              },
+              'rise': {
+                '0%': { transform: 'translateY(0) scale(0.5)', opacity: '0' },
+                '50%': { opacity: '0.8' },
+                '100%': { transform: 'translateY(-100px) scale(0)', opacity: '0' },
               }
             },
           },

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, MouseEvent } from 'react';
-import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Share2, Fingerprint } from 'lucide-react';
+import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Share2, Fingerprint, Scan, BarChart3, Code2, Activity } from 'lucide-react';
 import { FileUploader } from './components/FileUploader';
 import { generateEditedImage } from './services/gemini';
 
@@ -24,6 +24,53 @@ const Meteors = () => {
         ></span>
       ))}
     </>
+  );
+};
+
+// Background Spotlight Following Mouse
+const MouseSpotlight = () => {
+  const divRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleMouseMove = (e: globalThis.MouseEvent) => {
+      if (!divRef.current) return;
+      divRef.current.style.setProperty('--x', `${e.clientX}px`);
+      divRef.current.style.setProperty('--y', `${e.clientY}px`);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  return (
+    <div 
+      ref={divRef}
+      className="pointer-events-none fixed inset-0 z-[1] opacity-40 transition-opacity duration-300"
+      style={{
+        background: 'radial-gradient(800px circle at var(--x, 50%) var(--y, 50%), rgba(99, 102, 241, 0.15), transparent 40%)'
+      }}
+    />
+  );
+};
+
+// Floating Particles behind result
+const NanoParticles = () => {
+  const particles = new Array(20).fill(true);
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {particles.map((_, i) => (
+        <div
+          key={i}
+          className="absolute w-1 h-1 bg-indigo-400/50 rounded-full animate-rise"
+          style={{
+            left: `${Math.random() * 100}%`,
+            bottom: '-10px',
+            animationDelay: `${Math.random() * 2}s`,
+            animationDuration: `${3 + Math.random() * 4}s`
+          }}
+        />
+      ))}
+    </div>
   );
 };
 
@@ -65,6 +112,40 @@ const DecodedText = ({ text, isDecoding }: { text: string, isDecoding: boolean }
   return <span>{displayText}</span>;
 };
 
+// Fake Analysis HUD
+const AnalysisHUD = ({ active }: { active: boolean }) => {
+    if (!active) return null;
+
+    return (
+        <div className="absolute top-4 right-4 w-48 bg-slate-950/80 backdrop-blur-md border border-indigo-500/30 p-4 rounded-lg font-mono text-[10px] text-indigo-400/80 flex flex-col gap-2 shadow-xl z-30 animate-in fade-in slide-in-from-right-4 duration-700">
+            <div className="flex justify-between border-b border-indigo-500/20 pb-1 mb-1">
+                <span className="text-indigo-300 font-bold">ANALYSIS.LOG</span>
+                <Activity className="w-3 h-3 animate-pulse" />
+            </div>
+            <div className="flex justify-between">
+                <span>ENTROPY:</span>
+                <span>{(Math.random() * 10).toFixed(4)}</span>
+            </div>
+            <div className="flex justify-between">
+                <span>LUMINANCE:</span>
+                <span>{(Math.random() * 100).toFixed(2)}%</span>
+            </div>
+            <div className="flex justify-between">
+                <span>VECTORS:</span>
+                <span>{Math.floor(Math.random() * 50000)}</span>
+            </div>
+            <div className="mt-2 space-y-1 opacity-60">
+                <div className="w-full h-1 bg-indigo-900/50 rounded-full overflow-hidden">
+                    <div className="h-full bg-indigo-500 animate-[shimmer_1s_infinite] w-2/3"></div>
+                </div>
+                <div className="w-full h-1 bg-indigo-900/50 rounded-full overflow-hidden">
+                    <div className="h-full bg-fuchsia-500 animate-[shimmer_1.5s_infinite] w-1/2"></div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
 export default function App() {
   const [step, setStep] = useState<number>(1); // 1: Upload, 2: Generate, 3: Result
   const [baseImage, setBaseImage] = useState<string | null>(null);
@@ -74,6 +155,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
+  const [showFlash, setShowFlash] = useState(false);
   
   // Tilt State
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -142,7 +224,14 @@ export default function App() {
     try {
       const result = await generateEditedImage(baseImage, overlayImage, DEFAULT_PROMPT);
       setGeneratedImage(result);
-      setStep(3);
+      
+      // Trigger Flash Sequence
+      setShowFlash(true);
+      setTimeout(() => {
+        setStep(3);
+        setTimeout(() => setShowFlash(false), 1000);
+      }, 100);
+
     } catch (err: any) {
       console.error(err);
       setError(err.message || "Failed to generate image. Please try again.");
@@ -198,9 +287,18 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col relative overflow-hidden selection:bg-indigo-500/30 selection:text-white">
+      
+      {/* Energy Flash Transition */}
+      {showFlash && (
+        <div className="fixed inset-0 bg-white z-[100] animate-flash pointer-events-none mix-blend-overlay"></div>
+      )}
+
+      {/* Interactive Mouse Spotlight */}
+      <MouseSpotlight />
+
       {/* Ambient Noise Texture */}
-      <div className="fixed inset-0 pointer-events-none z-[1] bg-noise mix-blend-overlay opacity-20"></div>
+      <div className="fixed inset-0 pointer-events-none z-[2] bg-noise mix-blend-overlay opacity-20"></div>
 
       {/* Ambient Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-slate-950">
@@ -219,7 +317,7 @@ export default function App() {
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 to-violet-600 opacity-20 group-hover:opacity-40 transition-opacity"></div>
               <Fingerprint className="w-5 h-5 text-indigo-400 relative z-10" />
             </div>
-            <h1 className="text-xl font-display font-bold tracking-tight text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-indigo-400 group-hover:to-fuchsia-400 transition-all duration-300">
+            <h1 className="text-xl font-display font-bold tracking-tight text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-indigo-400 group-hover:to-fuchsia-400 transition-all duration-300 group-hover:animate-glitch">
               Nano <span className="text-indigo-400 group-hover:text-fuchsia-400 transition-colors">Designer</span>
             </h1>
           </div>
@@ -293,7 +391,7 @@ export default function App() {
           {step === 1 && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
               <div className="text-center mb-12">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/5 border border-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-widest mb-6 shadow-[0_0_20px_rgba(99,102,241,0.1)]">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/5 border border-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-widest mb-6 shadow-[0_0_20px_rgba(99,102,241,0.1)] hover:bg-indigo-500/10 transition-colors">
                   <Sparkles className="w-3 h-3 animate-pulse" />
                   AI Design Engine Active
                 </div>
@@ -308,7 +406,7 @@ export default function App() {
                 </p>
               </div>
               
-              <div className="transform transition-all duration-500 hover:translate-y-[-4px]">
+              <div className="transform transition-all duration-500 hover:translate-y-[-4px] hover:shadow-2xl shadow-indigo-500/10 rounded-[2rem]">
                 <FileUploader 
                   onFileSelect={handleOverlayImageUpload} 
                   label="Initialize Upload" 
@@ -317,20 +415,20 @@ export default function App() {
               </div>
               
               <div className="mt-16 flex justify-center gap-6 sm:gap-12 opacity-60 hover:opacity-90 transition-opacity duration-500">
-                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-indigo-300 transition-colors">
-                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-indigo-500/30 group-hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] transition-all duration-300">
+                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-indigo-300 transition-colors cursor-default">
+                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-indigo-500/30 group-hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] transition-all duration-300 group-hover:scale-110">
                       <Layers className="w-5 h-5" />
                    </div>
                    <span className="text-[10px] uppercase tracking-widest font-bold">Smart Layering</span>
                 </div>
-                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-fuchsia-300 transition-colors">
-                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-fuchsia-500/30 group-hover:shadow-[0_0_20px_rgba(217,70,239,0.15)] transition-all duration-300">
+                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-fuchsia-300 transition-colors cursor-default">
+                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-fuchsia-500/30 group-hover:shadow-[0_0_20px_rgba(217,70,239,0.15)] transition-all duration-300 group-hover:scale-110">
                       <Cpu className="w-5 h-5" />
                    </div>
                    <span className="text-[10px] uppercase tracking-widest font-bold">Neural Blend</span>
                 </div>
-                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-cyan-300 transition-colors">
-                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-cyan-500/30 group-hover:shadow-[0_0_20px_rgba(6,182,212,0.15)] transition-all duration-300">
+                <div className="flex flex-col items-center gap-3 text-slate-500 group hover:text-cyan-300 transition-colors cursor-default">
+                   <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800 group-hover:border-cyan-500/30 group-hover:shadow-[0_0_20px_rgba(6,182,212,0.15)] transition-all duration-300 group-hover:scale-110">
                       <Zap className="w-5 h-5" />
                    </div>
                    <span className="text-[10px] uppercase tracking-widest font-bold">Instant Render</span>
@@ -345,7 +443,7 @@ export default function App() {
               <div className="text-center mb-10">
                 <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 tracking-tight font-display">
                   {isGenerating ? (
-                     <span className="animate-pulse">System Processing...</span>
+                     <span className="animate-pulse text-indigo-300">System Processing...</span>
                   ) : (
                      "Artifact Aligned"
                   )}
@@ -365,11 +463,24 @@ export default function App() {
                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-950 to-slate-950 opacity-60"></div>
                    <div className="absolute inset-0 opacity-20 bg-grid-white bg-[size:40px_40px] [mask-image:linear-gradient(to_bottom,transparent,black,transparent)]"></div>
                    
+                   {/* Analysis HUD Overlay */}
+                   <AnalysisHUD active={isGenerating} />
+
                    {/* Content */}
                    <div className={`relative z-10 w-full h-full flex flex-col items-center justify-center gap-6 transition-all duration-700 ${isGenerating ? 'opacity-20 blur-md scale-95' : 'opacity-100 scale-100'}`}>
                       <div className="w-32 h-32 sm:w-48 sm:h-48 relative transition-transform duration-500">
                          <div className="absolute inset-0 bg-indigo-500/20 rounded-full blur-3xl animate-pulse-slow"></div>
                          <img src={overlayImage || ''} alt="Overlay Preview" className="w-full h-full object-contain relative z-10 drop-shadow-[0_0_30px_rgba(255,255,255,0.1)]" />
+                         
+                         {/* Corner brackets for tech feel */}
+                         {!isGenerating && (
+                             <>
+                                <div className="absolute -top-4 -left-4 w-4 h-4 border-t-2 border-l-2 border-indigo-500/30 rounded-tl-md"></div>
+                                <div className="absolute -top-4 -right-4 w-4 h-4 border-t-2 border-r-2 border-indigo-500/30 rounded-tr-md"></div>
+                                <div className="absolute -bottom-4 -left-4 w-4 h-4 border-b-2 border-l-2 border-indigo-500/30 rounded-bl-md"></div>
+                                <div className="absolute -bottom-4 -right-4 w-4 h-4 border-b-2 border-r-2 border-indigo-500/30 rounded-br-md"></div>
+                             </>
+                         )}
                       </div>
                    </div>
 
@@ -477,6 +588,9 @@ export default function App() {
                         transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
                     }}
                  >
+                    {/* Nano Particles floating up */}
+                    <NanoParticles />
+
                     {/* Ambient Glow Behind */}
                     <div 
                         className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-[2rem] blur-3xl opacity-30 transition-opacity duration-500 group-hover:opacity-50 translate-z-[-20px]"
