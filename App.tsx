@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, MouseEvent } from 'react';
-import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Share2, Fingerprint, Scan, BarChart3, Code2, Activity } from 'lucide-react';
+import { Wand2, AlertCircle, Download, RefreshCw, ArrowLeft, Check, Sparkles, Zap, Layers, Cpu, Share2, Fingerprint, Scan, BarChart3, Code2, Activity, Terminal } from 'lucide-react';
 import { FileUploader } from './components/FileUploader';
 import { generateEditedImage } from './services/gemini';
 
@@ -77,6 +77,62 @@ const NanoParticles = () => {
   );
 };
 
+// Magnetic Button for tactile interaction
+const MagneticButton = ({ children, onClick, className, disabled }: { children: React.ReactNode, onClick?: () => void, className?: string, disabled?: boolean }) => {
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!btnRef.current || disabled) return;
+    const { left, top, width, height } = btnRef.current.getBoundingClientRect();
+    const x = (e.clientX - (left + width / 2)) * 0.2;
+    const y = (e.clientY - (top + height / 2)) * 0.2;
+    setPosition({ x, y });
+  };
+
+  const handleMouseLeave = () => {
+    setPosition({ x: 0, y: 0 });
+  };
+
+  return (
+    <button
+      ref={btnRef}
+      onClick={onClick}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      disabled={disabled}
+      style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+};
+
+// Confetti Burst for Success
+const ConfettiBurst = ({ active }: { active: boolean }) => {
+  if (!active) return null;
+  const particles = new Array(50).fill(0);
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[100] flex items-center justify-center">
+      {particles.map((_, i) => (
+        <div
+          key={i}
+          className="absolute w-2 h-2 rounded-full animate-flash"
+          style={{
+            backgroundColor: ['#818cf8', '#c084fc', '#38bdf8', '#f472b6'][Math.floor(Math.random() * 4)],
+            left: '50%',
+            top: '50%',
+            transform: `rotate(${Math.random() * 360}deg) translate(${100 + Math.random() * 300}px)`,
+            animationDuration: `${0.5 + Math.random() * 1}s`,
+            animationFillMode: 'forwards'
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
 // Decoded Text Animation Component
 const DecodedText = ({ text, isDecoding }: { text: string, isDecoding: boolean }) => {
   const [displayText, setDisplayText] = useState(text);
@@ -115,39 +171,87 @@ const DecodedText = ({ text, isDecoding }: { text: string, isDecoding: boolean }
   return <span>{displayText}</span>;
 };
 
-// Fake Analysis HUD
-const AnalysisHUD = ({ active }: { active: boolean }) => {
-    if (!active) return null;
+// Quantum Loader (The Centerpiece)
+const QuantumLoader = () => {
+  return (
+    <div className="relative w-32 h-32 flex items-center justify-center perspective-1000">
+      {/* Inner Core */}
+      <div className="absolute w-12 h-12 bg-indigo-500 rounded-full blur-md animate-pulse-fast"></div>
+      <div className="absolute w-8 h-8 bg-white rounded-full blur-sm animate-pulse"></div>
+      
+      {/* Rings */}
+      <div className="absolute inset-0 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 animate-spin-slow shadow-[0_0_30px_rgba(99,102,241,0.2)]"></div>
+      <div className="absolute inset-2 rounded-full border-2 border-fuchsia-500/30 border-b-fuchsia-400 animate-spin-reverse shadow-[0_0_30px_rgba(217,70,239,0.2)]"></div>
+      
+      {/* 3D Orbits */}
+      <div className="absolute w-full h-full rounded-full border border-cyan-400/30 animate-orbit-x shadow-[0_0_10px_rgba(34,211,238,0.2)]"></div>
+      <div className="absolute w-full h-full rounded-full border border-violet-400/30 animate-orbit-y shadow-[0_0_10px_rgba(167,139,250,0.2)]"></div>
+    </div>
+  );
+};
 
-    return (
-        <div className="absolute top-4 right-4 w-48 bg-slate-950/80 backdrop-blur-md border border-indigo-500/30 p-4 rounded-lg font-mono text-[10px] text-indigo-400/80 flex flex-col gap-2 shadow-xl z-30 animate-in fade-in slide-in-from-right-4 duration-700">
-            <div className="flex justify-between border-b border-indigo-500/20 pb-1 mb-1">
-                <span className="text-indigo-300 font-bold">ANALYSIS.LOG</span>
-                <Activity className="w-3 h-3 animate-pulse" />
-            </div>
-            <div className="flex justify-between">
-                <span>ENTROPY:</span>
-                <span>{(Math.random() * 10).toFixed(4)}</span>
-            </div>
-            <div className="flex justify-between">
-                <span>LUMINANCE:</span>
-                <span>{(Math.random() * 100).toFixed(2)}%</span>
-            </div>
-            <div className="flex justify-between">
-                <span>VECTORS:</span>
-                <span>{Math.floor(Math.random() * 50000)}</span>
-            </div>
-            <div className="mt-2 space-y-1 opacity-60">
-                <div className="w-full h-1 bg-indigo-900/50 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 animate-[shimmer_1s_infinite] w-2/3"></div>
-                </div>
-                <div className="w-full h-1 bg-indigo-900/50 rounded-full overflow-hidden">
-                    <div className="h-full bg-fuchsia-500 animate-[shimmer_1.5s_infinite] w-1/2"></div>
-                </div>
-            </div>
-        </div>
-    )
-}
+// System Log Console
+const SystemLog = ({ active }: { active: boolean }) => {
+  const [logs, setLogs] = useState<string[]>([]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  
+  const logMessages = [
+    "Initializing Neural Core...",
+    "Allocating Tensor Buffers...",
+    "Optimizing Latent Space Vectors...",
+    "Analyzing Geometric Constraints...",
+    "Fetching Texture Maps...",
+    "Applying Specular Highlights...",
+    "Refining Edge Detection...",
+    "Synthesizing Alpha Channels...",
+    "Calibrating Color Gamut...",
+    "Finalizing Composite Render...",
+    "Verification Complete."
+  ];
+
+  useEffect(() => {
+    if (!active) {
+      setLogs([]);
+      return;
+    }
+
+    let i = 0;
+    const interval = setInterval(() => {
+      if (i < logMessages.length) {
+        const timestamp = new Date().toISOString().split('T')[1].slice(0, 8);
+        setLogs(prev => [...prev, `[${timestamp}] ${logMessages[i]}`]);
+        i++;
+      } else {
+        clearInterval(interval);
+      }
+    }, 800); // Add a new log every 800ms
+
+    return () => clearInterval(interval);
+  }, [active]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [logs]);
+
+  if (!active) return null;
+
+  return (
+    <div className="hidden md:block absolute bottom-8 right-8 w-64 h-48 bg-slate-950/90 border border-indigo-500/20 rounded-lg p-3 font-mono text-[10px] text-indigo-300/80 overflow-hidden shadow-2xl z-40 animate-in slide-in-from-right-4 fade-in duration-700 backdrop-blur-md">
+      <div className="flex items-center justify-between border-b border-indigo-500/20 pb-1 mb-2">
+        <span className="flex items-center gap-1 font-bold text-indigo-400"><Terminal className="w-3 h-3"/> SYSTEM.LOG</span>
+        <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+      </div>
+      <div className="space-y-1 h-[calc(100%-24px)] overflow-y-auto scrollbar-none">
+        {logs.map((log, idx) => (
+          <div key={idx} className="animate-in slide-in-from-left-2 fade-in duration-300 whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="text-slate-500 mr-1">&gt;</span>{log}
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+    </div>
+  );
+};
 
 // Reusable Tilt Card Component for Result Grid
 const TiltCard = ({ imageSrc, title, index }: { imageSrc: string, title: string, index: number }) => {
@@ -185,7 +289,7 @@ const TiltCard = ({ imageSrc, title, index }: { imageSrc: string, title: string,
   };
 
   return (
-    <div className="flex flex-col items-center gap-6 perspective-1000 group/card">
+    <div className="flex flex-col items-center gap-6 perspective-1000 group/card animate-materialize" style={{ animationDelay: `${index * 200}ms` }}>
         <div 
           ref={cardRef}
           onMouseMove={handleCardMouseMove}
@@ -205,7 +309,7 @@ const TiltCard = ({ imageSrc, title, index }: { imageSrc: string, title: string,
               {/* Glossy Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
               
-              <img src={imageSrc} alt={title} className="w-full h-full object-cover animate-zoom-in relative z-10" />
+              <img src={imageSrc} alt={title} className="w-full h-full object-cover relative z-10" />
               
               {/* Holographic Foil Layer */}
               <div 
@@ -228,13 +332,13 @@ const TiltCard = ({ imageSrc, title, index }: { imageSrc: string, title: string,
       
       <div className="flex flex-col items-center gap-3 w-full">
         <h3 className="text-xl font-display font-bold text-white tracking-wide">{title}</h3>
-        <button
+        <MagneticButton
             onClick={handleDownload}
             className="w-full py-3 px-4 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-xl text-slate-300 hover:text-white font-medium transition-all flex items-center justify-center gap-2 group/btn active:scale-[0.98]"
         >
             <Download className="w-4 h-4 group-hover/btn:-translate-y-1 transition-transform" />
             Download Asset
-        </button>
+        </MagneticButton>
       </div>
     </div>
   );
@@ -246,6 +350,7 @@ export default function App() {
   const [overlayImage, setOverlayImage] = useState<string | null>(null);
   const [generatedVariants, setGeneratedVariants] = useState<{ v1: string | null, v2: string | null }>({ v1: null, v2: null });
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isTemplateLoading, setIsTemplateLoading] = useState<boolean>(true);
   const [loadingMessage, setLoadingMessage] = useState<string>("Initializing...");
@@ -308,8 +413,24 @@ export default function App() {
       const interval = setInterval(() => {
         i = (i + 1) % phrases.length;
         setLoadingMessage(phrases[i]);
-      }, 2200);
-      return () => clearInterval(interval);
+      }, 2500);
+
+      // Simulate Progress
+      setProgress(0);
+      const progressInterval = setInterval(() => {
+        setProgress(prev => {
+            if (prev < 90) {
+                // Random increment between 1 and 5 to feel organic
+                return prev + Math.random() * 4;
+            }
+            return prev;
+        });
+      }, 200);
+
+      return () => {
+        clearInterval(interval);
+        clearInterval(progressInterval);
+      };
     }
   }, [isGenerating]);
 
@@ -337,13 +458,14 @@ export default function App() {
       ]);
 
       setGeneratedVariants({ v1: result1, v2: result2 });
+      setProgress(100); // Complete progress
       
       // Trigger Flash Sequence
       setShowFlash(true);
       setTimeout(() => {
         setStep(3);
         setTimeout(() => setShowFlash(false), 1000);
-      }, 100);
+      }, 200); // Slight delay to see 100%
 
     } catch (err: any) {
       console.error(err);
@@ -358,6 +480,7 @@ export default function App() {
     setOverlayImage(null);
     setGeneratedVariants({ v1: null, v2: null });
     setError(null);
+    setProgress(0);
   };
 
   const steps = [
@@ -373,6 +496,9 @@ export default function App() {
       {showFlash && (
         <div className="fixed inset-0 bg-white z-[100] animate-flash pointer-events-none mix-blend-overlay"></div>
       )}
+
+      {/* Confetti Celebration */}
+      <ConfettiBurst active={showFlash} />
 
       {/* Interactive Mouse Spotlight */}
       <MouseSpotlight />
@@ -543,11 +669,11 @@ export default function App() {
                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-950 to-slate-950 opacity-60"></div>
                    <div className="absolute inset-0 opacity-20 bg-grid-white bg-[size:40px_40px] [mask-image:linear-gradient(to_bottom,transparent,black,transparent)]"></div>
                    
-                   {/* Analysis HUD Overlay */}
-                   <AnalysisHUD active={isGenerating} />
+                   {/* System Log Overlay */}
+                   <SystemLog active={isGenerating} />
 
                    {/* Content */}
-                   <div className={`relative z-10 w-full h-full flex flex-col items-center justify-center gap-6 transition-all duration-700 ${isGenerating ? 'opacity-20 blur-md scale-95' : 'opacity-100 scale-100'}`}>
+                   <div className={`relative z-10 w-full h-full flex flex-col items-center justify-center gap-6 transition-all duration-700 ${isGenerating ? 'opacity-40 blur-sm scale-95 grayscale' : 'opacity-100 scale-100'}`}>
                       <div className="w-32 h-32 sm:w-48 sm:h-48 relative transition-transform duration-500">
                          <div className="absolute inset-0 bg-indigo-500/20 rounded-full blur-3xl animate-pulse-slow"></div>
                          <img src={overlayImage || ''} alt="Overlay Preview" className="w-full h-full object-contain relative z-10 drop-shadow-[0_0_30px_rgba(255,255,255,0.1)]" />
@@ -568,37 +694,36 @@ export default function App() {
                    {isGenerating && (
                      <div className="absolute inset-0 z-20 overflow-hidden flex items-center justify-center">
                         {/* Scanning Beam */}
-                        <div className="absolute left-0 right-0 top-0 bottom-0 z-0 bg-slate-950/60 backdrop-blur-sm"></div>
-                        <div className="absolute left-0 right-0 animate-scan z-10 h-[50%] -translate-y-full pointer-events-none opacity-50">
+                        <div className="absolute left-0 right-0 top-0 bottom-0 z-0 bg-slate-950/80 backdrop-blur-sm"></div>
+                        <div className="absolute left-0 right-0 animate-scan z-10 h-[50%] -translate-y-full pointer-events-none opacity-30">
                            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-indigo-400 shadow-[0_0_50px_rgba(99,102,241,1)]"></div>
-                           <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-indigo-500/10 to-transparent"></div>
+                           <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-indigo-500/20 to-transparent"></div>
                         </div>
 
                         {/* Center HUD */}
-                        <div className="bg-black/40 p-8 sm:p-12 rounded-3xl border border-white/10 shadow-2xl backdrop-blur-md flex flex-col items-center relative overflow-hidden min-w-[320px]">
-                            {/* HUD Corners */}
-                            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-indigo-500 rounded-tl-lg opacity-50"></div>
-                            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-indigo-500 rounded-tr-lg opacity-50"></div>
-                            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-indigo-500 rounded-bl-lg opacity-50"></div>
-                            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-indigo-500 rounded-br-lg opacity-50"></div>
+                        <div className="z-20 flex flex-col items-center">
+                            {/* Quantum Loader */}
+                            <div className="mb-8">
+                                <QuantumLoader />
+                            </div>
 
-                            <div className="relative z-10 flex flex-col items-center">
-                                <div className="relative w-20 h-20 mb-8">
-                                    <div className="absolute inset-0 bg-indigo-500/20 rounded-full blur-xl animate-pulse"></div>
-                                    <RefreshCw className="w-10 h-10 text-indigo-400 animate-spin absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-                                    <div className="absolute inset-0 border border-dashed border-indigo-500/30 rounded-full animate-spin-slow w-full h-full"></div>
-                                    <div className="absolute -inset-4 border border-dotted border-fuchsia-500/20 rounded-full animate-spin-reverse"></div>
+                            {/* Status Text */}
+                            <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-fuchsia-300 mb-2 text-center tracking-widest font-display animate-pulse">
+                                <DecodedText text={loadingMessage} isDecoding={true} />
+                            </h3>
+                            
+                            {/* Progress Bar */}
+                            <div className="w-64 sm:w-80 h-2 bg-slate-800/50 rounded-full overflow-hidden border border-white/5 relative mt-4">
+                                <div 
+                                    className="h-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-indigo-500 transition-all duration-200 ease-out"
+                                    style={{ width: `${Math.min(progress, 100)}%` }}
+                                >
+                                    <div className="absolute inset-0 bg-white/20 animate-shimmer w-full"></div>
                                 </div>
-
-                                <h3 className="text-xl font-bold text-white mb-3 text-center tracking-widest font-mono">
-                                    <DecodedText text={loadingMessage} isDecoding={true} />
-                                </h3>
-                                
-                                <div className="flex gap-1.5 mt-2">
-                                    <div className="w-1 h-6 bg-indigo-500/50 rounded-full animate-[pulse_1s_ease-in-out_infinite]"></div>
-                                    <div className="w-1 h-6 bg-indigo-500/50 rounded-full animate-[pulse_1s_ease-in-out_0.2s_infinite]"></div>
-                                    <div className="w-1 h-6 bg-indigo-500/50 rounded-full animate-[pulse_1s_ease-in-out_0.4s_infinite]"></div>
-                                </div>
+                            </div>
+                            <div className="flex justify-between w-64 sm:w-80 mt-1">
+                                <span className="text-[10px] font-mono text-indigo-400">PROCESSING_UNIT_01</span>
+                                <span className="text-[10px] font-mono text-fuchsia-400">{Math.round(progress)}%</span>
                             </div>
                         </div>
                      </div>
@@ -608,15 +733,15 @@ export default function App() {
                  {/* Action Buttons */}
                  {!isGenerating && (
                   <div className="flex flex-col sm:flex-row gap-3 p-2">
-                    <button
+                    <MagneticButton
                       onClick={() => setStep(1)}
                       disabled={isGenerating}
                       className="flex-1 py-4 px-6 rounded-xl border border-white/5 bg-white/5 text-slate-300 font-medium hover:bg-white/10 hover:text-white hover:border-white/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 backdrop-blur-sm font-display tracking-wide group"
                     >
                       <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
                       Back
-                    </button>
-                    <button
+                    </MagneticButton>
+                    <MagneticButton
                       onClick={handleGenerate}
                       disabled={isGenerating || isTemplateLoading}
                       className={`flex-[2] py-4 px-6 rounded-xl flex items-center justify-center gap-2 font-bold text-lg transition-all active:scale-[0.98] duration-300 relative overflow-hidden group font-display tracking-wide ${
@@ -640,7 +765,7 @@ export default function App() {
                           </>
                         )}
                       </div>
-                    </button>
+                    </MagneticButton>
                   </div>
                  )}
               </div>
@@ -672,13 +797,13 @@ export default function App() {
               </div>
 
               <div className="flex justify-center max-w-lg mx-auto">
-                <button
+                <MagneticButton
                   onClick={handleReset}
                   className="flex-1 py-4 px-6 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-medium hover:bg-white/10 hover:text-white hover:border-white/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 backdrop-blur-sm font-display tracking-wide"
                 >
                   <RefreshCw className="w-5 h-5" />
                   Start New Design
-                </button>
+                </MagneticButton>
               </div>
               
               <div className="mt-8 relative h-px w-full max-w-sm mx-auto bg-gradient-to-r from-transparent via-slate-800 to-transparent"></div>
