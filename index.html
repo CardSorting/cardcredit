@@ -23,6 +23,10 @@
                 950: '#020617',
               }
             },
+            backgroundImage: {
+              'grid-white': "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(255 255 255 / 0.03)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e\")",
+              'noise': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
+            },
             animation: {
               'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
               'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -34,6 +38,8 @@
               'float-delayed': 'float 12s ease-in-out infinite 5s',
               'shimmer': 'shimmer 2s linear infinite',
               'tilt': 'tilt 10s infinite linear',
+              'meteor': 'meteor 5s linear infinite',
+              'text-shimmer': 'text-shimmer 2.5s ease-out infinite alternate',
             },
             keyframes: {
               'zoom-in': {
@@ -54,11 +60,17 @@
               'shimmer': {
                 'from': { backgroundPosition: '0 0' },
                 'to': { backgroundPosition: '-200% 0' },
+              },
+              'meteor': {
+                '0%': { transform: 'rotate(215deg) translateX(0)', opacity: '1' },
+                '70%': { opacity: '1' },
+                '100%': { transform: 'rotate(215deg) translateX(-500px)', opacity: '0' },
+              },
+              'text-shimmer': {
+                '0%': { backgroundPosition: '0% 50%' },
+                '100%': { backgroundPosition: '100% 50%' },
               }
             },
-            backgroundImage: {
-              'grid-white': "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(255 255 255 / 0.03)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e\")",
-            }
           },
         },
       }
@@ -88,9 +100,23 @@
   html {
     scroll-behavior: smooth;
   }
+  /* Hide scrollbar for cleaner look */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #020617; 
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1e293b; 
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #334155; 
+  }
 </style>
 </head>
-  <body class="bg-slate-950 text-slate-200 antialiased min-h-screen selection:bg-indigo-500/30">
+  <body class="bg-slate-950 text-slate-200 antialiased min-h-screen selection:bg-indigo-500/30 overflow-x-hidden">
     <div id="root"></div>
   </body>
 </html>
