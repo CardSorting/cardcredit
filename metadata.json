@@ -1,0 +1,5 @@
+{
+  "name": "Nano Card Designer",
+  "description": "A powerful AI-driven design tool using Gemini 2.5 Flash Image (Nano Banana) to composite and edit images with natural language prompts.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nano Card Designer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              slate: {
+                850: '#1e293b',
+                900: '#0f172a',
+                950: '#020617',
+              }
+            },
+            animation: {
+              'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'zoom-in': 'zoom-in 0.6s ease-out forwards',
+              'scan': 'scan 2.5s linear infinite',
+              'spin-slow': 'spin 4s linear infinite',
+              'spin-reverse': 'spin-reverse 5s linear infinite',
+              'float': 'float 10s ease-in-out infinite',
+              'float-delayed': 'float 12s ease-in-out infinite 5s',
+              'shimmer': 'shimmer 2s linear infinite',
+            },
+            keyframes: {
+              'zoom-in': {
+                '0%': { transform: 'scale(0.92)', opacity: '0' },
+                '100%': { transform: 'scale(1)', opacity: '1' },
+              },
+              'scan': {
+                '0%': { top: '-20%' },
+                '100%': { top: '120%' },
+              },
+              'spin-reverse': {
+                'to': { transform: 'rotate(-360deg)' }
+              },
+              'float': {
+                '0%, 100%': { transform: 'translateY(0) scale(1)' },
+                '50%': { transform: 'translateY(-40px) scale(1.05)' },
+              },
+              'shimmer': {
+                'from': { backgroundPosition: '0 0' },
+                'to': { backgroundPosition: '-200% 0' },
+              }
+            }
+          },
+        },
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0"
+  }
+}
+</script>
+</head>
+  <body class="bg-slate-950 text-slate-200 antialiased min-h-screen">
+    <div id="root"></div>
+  </body>
+</html>
